@@ -1,0 +1,17 @@
+{
+  "name": "outcome-dashboard",
+  "version": "1.0.0",
+  "description": "Outcome dashboard and reminders application",
+  "private": true,
+  "scripts": {
+    "install:all": "cd api && npm install && cd ../frontend && npm install",
+    "dev:api": "cd api && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:api": "cd api && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "typecheck": "cd api && npm run typecheck && cd ../frontend && npm run typecheck"
+  },
+  "keywords": ["outcome", "dashboard", "reminders", "analytics"],
+  "author": "",
+  "license": "MIT"
+}
