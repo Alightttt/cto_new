@@ -1,156 +1,160 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { ApiResponse, User, HealthCheck } from '@fullstack-monorepo/shared';
+import { useState } from 'react';
+import { DecisionIntakeForm } from '../components/DecisionIntakeForm';
+import { ChatInterface } from '../components/ChatInterface';
+import { DecisionIntake, ApiResponse, User } from '@fullstack-monorepo/shared';
 
 export default function HomePage() {
-  const [health, setHealth] = useState<HealthCheck | null>(null);
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [currentView, setCurrentView] = useState<'intake' | 'chat'>('intake');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  // For demo purposes, create a default user if none exists
+  const ensureUser = async (): Promise<User> => {
     try {
-      setLoading(true);
-      setError(null);
-
-      // Fetch health check
-      const healthResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/health`);
-      const healthData: ApiResponse<HealthCheck> = await healthResponse.json();
+      // Try to get or create a demo user
+      const response = await fetch(`${API_URL}/users`);
+      const data: ApiResponse<User[]> = await response.json();
       
-      if (healthData.success) {
-        setHealth(healthData.data!);
+      if (data.success && data.data && data.data.length > 0) {
+        return data.data[0]; // Use first existing user
       }
 
-      // Fetch users
-      const usersResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/users`);
-      const usersData: ApiResponse<User[]> = await usersResponse.json();
-      
-      if (usersData.success) {
-        setUsers(usersData.data!);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const createUser = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const name = formData.get('name') as string;
-    const email = formData.get('email') as string;
-
-    try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/users`, {
+      // Create demo user
+      const createUserResponse = await fetch(`${API_URL}/users`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({
+          name: 'Demo User',
+          email: 'demo@example.com',
+        }),
       });
 
-      const data: ApiResponse<User> = await response.json();
-      
-      if (data.success) {
-        setUsers(prev => [data.data!, ...prev]);
-        (event.target as HTMLFormElement).reset();
-      } else {
-        setError(data.error || 'Failed to create user');
+      const createData: ApiResponse<User> = await createUserResponse.json();
+      if (createData.success && createData.data) {
+        return createData.data;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+
+      throw new Error('Failed to create demo user');
+    } catch (error) {
+      console.error('Error ensuring user:', error);
+      throw error;
     }
   };
 
-  if (loading) {
-    return <div>Loading...</div>;
+  const handleDecisionSubmit = async (decisionData: Omit<DecisionIntake, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      // Ensure we have a user
+      let user = currentUser;
+      if (!user) {
+        user = await ensureUser();
+        setCurrentUser(user);
+      }
+
+      // Submit decision intake
+      const response = await fetch(`${API_URL}/decision-intakes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          ...decisionData,
+        }),
+      });
+
+      const data: ApiResponse<DecisionIntake & { chatSessionId: string }> = await response.json();
+      
+      if (data.success && data.data) {
+        setCurrentSessionId(data.data.chatSessionId);
+        setCurrentView('chat');
+      } else {
+        setError(data.error || 'Failed to submit decision intake');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleBackToIntake = () => {
+    setCurrentView('intake');
+    setCurrentSessionId(null);
+    setError(null);
+  };
+
+  if (currentView === 'chat' && currentSessionId && currentUser) {
+    return (
+      <div style={{ height: '100vh' }}>
+        <ChatInterface
+          sessionId={currentSessionId}
+          userId={currentUser.id}
+          apiUrl={API_URL}
+          onBack={handleBackToIntake}
+        />
+      </div>
+    );
   }
 
   return (
-    <main>
-      <div style={{ marginBottom: '40px' }}>
-        <h2>API Health Status</h2>
-        {health && (
-          <div style={{ 
-            padding: '15px', 
-            border: '1px solid #ddd', 
-            borderRadius: '5px',
-            backgroundColor: health.status === 'ok' ? '#d4edda' : '#f8d7da'
-          }}>
-            <p><strong>Status:</strong> {health.status.toUpperCase()}</p>
-            <p><strong>Version:</strong> {health.version}</p>
-            <p><strong>Uptime:</strong> {Math.round(health.uptime)} seconds</p>
-            <p><strong>Timestamp:</strong> {new Date(health.timestamp).toLocaleString()}</p>
-          </div>
-        )}
-      </div>
+    <main style={{
+      minHeight: '100vh',
+      backgroundColor: '#f9fafb',
+      padding: '2rem 1rem',
+    }}>
+      {error && (
+        <div style={{
+          maxWidth: '600px',
+          margin: '0 auto 2rem auto',
+          padding: '1rem',
+          backgroundColor: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '0.5rem',
+          color: '#dc2626',
+        }}>
+          {error}
+          <button
+            onClick={() => setError(null)}
+            style={{
+              float: 'right',
+              background: 'none',
+              border: 'none',
+              color: '#dc2626',
+              cursor: 'pointer',
+              fontSize: '1.25rem',
+              padding: 0,
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
-      <div style={{ marginBottom: '40px' }}>
-        <h2>Create User</h2>
-        <form onSubmit={createUser} style={{ marginBottom: '20px' }}>
-          <div style={{ marginBottom: '10px' }}>
-            <input
-              type="text"
-              name="name"
-              placeholder="Name"
-              required
-              style={{ padding: '8px', marginRight: '10px' }}
-            />
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              required
-              style={{ padding: '8px', marginRight: '10px' }}
-            />
-            <button type="submit" style={{ padding: '8px 15px' }}>
-              Create User
-            </button>
-          </div>
-        </form>
-      </div>
+      <DecisionIntakeForm
+        onSubmit={handleDecisionSubmit}
+        isLoading={isSubmitting}
+      />
 
-      <div>
-        <h2>Users ({users.length})</h2>
-        {error && (
-          <div style={{ 
-            padding: '10px', 
-            marginBottom: '20px', 
-            backgroundColor: '#f8d7da', 
-            color: '#721c24',
-            border: '1px solid #f5c6cb',
-            borderRadius: '5px'
-          }}>
-            {error}
-          </div>
-        )}
-        <button onClick={fetchData} style={{ marginBottom: '20px', padding: '8px 15px' }}>
-          Refresh
-        </button>
-        {users.length === 0 ? (
-          <p>No users found. Create one above!</p>
-        ) : (
-          <div style={{ display: 'grid', gap: '15px' }}>
-            {users.map((user) => (
-              <div key={user.id} style={{ 
-                padding: '15px', 
-                border: '1px solid #ddd', 
-                borderRadius: '5px',
-                backgroundColor: '#f9f9f9'
-              }}>
-                <h3>{user.name}</h3>
-                <p><strong>Email:</strong> {user.email}</p>
-                <p><strong>Created:</strong> {new Date(user.createdAt).toLocaleDateString()}</p>
-              </div>
-            ))}
-          </div>
-        )}
+      <div style={{
+        marginTop: '3rem',
+        textAlign: 'center',
+        color: '#6b7280',
+        fontSize: '0.875rem',
+      }}>
+        <p>
+          Connect your mind with your future self to make better decisions today.
+        </p>
       </div>
     </main>
   );

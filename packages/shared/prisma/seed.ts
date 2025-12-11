@@ -3,66 +3,62 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting database seed...');
+  console.log('🌱 Seeding database...');
 
-  // Create sample users
-  const sampleUsers = [
+  // Create demo user
+  const demoUser = await prisma.user.upsert({
+    where: { email: 'demo@example.com' },
+    update: {},
+    create: {
+      name: 'Demo User',
+      email: 'demo@example.com',
+    },
+  });
+
+  console.log('✅ Created demo user:', demoUser.name);
+
+  // Create sample decision outcomes for better Future You responses
+  const sampleOutcomes = [
     {
-      email: 'john.doe@example.com',
-      name: 'John Doe',
-      password: 'hashed_password_123',
+      userId: demoUser.id,
+      decisionTitle: 'Should I change careers?',
+      decisionDesc: 'I was considering switching from marketing to software development',
+      outcome: 'I made the switch and it was one of the best decisions I ever made. It took 6 months of studying and practice, but now I have a career I love with much better work-life balance.',
+      regretLevel: 2,
+      lessons: 'Don\'t be afraid of starting over. The skills I learned in marketing actually helped me understand user needs better in tech.',
     },
     {
-      email: 'jane.smith@example.com',
-      name: 'Jane Smith',
-      password: 'hashed_password_456',
+      userId: demoUser.id,
+      decisionTitle: 'Should I move to a different city?',
+      decisionDesc: 'I was deciding whether to stay close to family or move to a city with better job opportunities',
+      outcome: 'I moved to the new city and it was challenging at first, but it opened up so many opportunities and helped me grow as a person.',
+      regretLevel: 1,
+      lessons: 'Sometimes you need to leave your comfort zone to discover what you\'re truly capable of.',
     },
     {
-      email: 'bob.johnson@example.com',
-      name: 'Bob Johnson',
-      password: 'hashed_password_789',
+      userId: demoUser.id,
+      decisionTitle: 'Should I start a business?',
+      decisionDesc: 'I had an idea for a small online business but was worried about financial risk',
+      outcome: 'I started the business while working part-time. It grew slowly but eventually became my main income source.',
+      regretLevel: 3,
+      lessons: 'Start small and don\'t quit your day job immediately. Test your idea with minimal investment first.',
     },
   ];
 
-  for (const user of sampleUsers) {
-    const createdUser = await prisma.user.create({
-      data: user,
+  for (const outcome of sampleOutcomes) {
+    await prisma.decisionOutcome.create({
+      data: outcome,
     });
-    console.log(`✅ Created user: ${createdUser.name} (${createdUser.email})`);
   }
 
-  // Create sample health checks
-  const healthChecks = [
-    {
-      service: 'API Service',
-      status: 'healthy',
-      message: 'API service is running normally',
-    },
-    {
-      service: 'Database',
-      status: 'healthy',
-      message: 'Database connection is active',
-    },
-    {
-      service: 'Web App',
-      status: 'healthy',
-      message: 'Web application is accessible',
-    },
-  ];
+  console.log('✅ Created sample decision outcomes');
 
-  for (const healthCheck of healthChecks) {
-    const createdHealthCheck = await prisma.healthCheck.create({
-      data: healthCheck,
-    });
-    console.log(`✅ Created health check: ${createdHealthCheck.service}`);
-  }
-
-  console.log('🎉 Database seeding completed!');
+  console.log('🎉 Seeding completed!');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Error during seeding:', e);
+    console.error('❌ Seeding failed:', e);
     process.exit(1);
   })
   .finally(async () => {

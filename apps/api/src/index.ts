@@ -2,9 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { PrismaClient } from '@fullstack-monorepo/shared';
+import { PrismaClient } from '@prisma/client';
 import { healthRouter } from './routes/health';
 import { userRouter } from './routes/user';
+import { decisionIntakeRouter } from './routes/decisionIntake';
+import { chatRouter } from './routes/chat';
 
 dotenv.config();
 
@@ -23,6 +25,8 @@ app.use(express.urlencoded({ extended: true }));
 // Routes
 app.use('/health', healthRouter);
 app.use('/users', userRouter);
+app.use('/decision-intakes', decisionIntakeRouter);
+app.use('/chat', chatRouter);
 
 // Error handling middleware
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
