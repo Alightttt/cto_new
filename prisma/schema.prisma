@@ -1,57 +1,66 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
-}
-
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String?
-  access_token      String?
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  auth_provider String    @default("credentials")
-  preferences   String    @default("{}")
-  accounts      Account[]
-  sessions      Session[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id               String            @id @default(uuid())
+  email            String            @unique
+  name             String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  decisionSessions DecisionSession[]
+  messages         Message[]
+  outcomeLogs      OutcomeLog[]
 }
 
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
+model DecisionSession {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  context     String?
+  status      String       @default("active")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  outcomeLogs OutcomeLog[]
 
-  @@unique([identifier, token])
+  @@index([userId])
+  @@index([status])
+}
+
+model Message {
+  id                String          @id @default(uuid())
+  content           String
+  sender            String
+  timestamp         DateTime        @default(now())
+  decisionSessionId String
+  userId            String
+  decisionSession   DecisionSession @relation(fields: [decisionSessionId], references: [id], onDelete: Cascade)
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSessionId])
+  @@index([userId])
+}
+
+model OutcomeLog {
+  id                String          @id @default(uuid())
+  outcome           String
+  notes             String?
+  timestamp         DateTime        @default(now())
+  decisionSessionId String
+  userId            String
+  decisionSession   DecisionSession @relation(fields: [decisionSessionId], references: [id], onDelete: Cascade)
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSessionId])
+  @@index([userId])
 }

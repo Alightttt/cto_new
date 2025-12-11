@@ -1,273 +1,432 @@
-# Authentication System
+# Decision Data APIs
 
-A comprehensive authentication system built with Next.js, NextAuth.js, Prisma, and Express.js supporting multiple authentication providers including Google, GitHub, Email, and anonymous guest sessions.
+A REST API for managing decision sessions, chat messages, and outcome logs built with Express, TypeScript, and Prisma.
 
 ## Features
 
-- 🔐 **Multiple Authentication Providers**
-  - Google OAuth
-  - GitHub OAuth
-  - Email magic link login
-  - Anonymous guest sessions
-
-- 🗄️ **Database Integration**
-  - Prisma ORM with SQLite (easily switchable to PostgreSQL)
-  - User preferences stored as JSON
-  - Session management
-
-- 🌐 **Full-Stack Architecture**
-  - Next.js frontend with App Router
-  - Express.js API server
-  - Shared authentication middleware
-
-- 🧪 **Testing Coverage**
-  - Unit tests for authentication functions
-  - Component testing with Jest and Testing Library
-
-- 🎨 **Modern UI**
-  - Responsive design with Tailwind CSS
-  - Loading states and error handling
-  - User-friendly authentication flows
+- **User Management**: Create and manage users
+- **Decision Sessions**: Create decision sessions from form inputs with title, description, and context
+- **Chat Messages**: Post and retrieve chat messages with support for user, assistant, and system senders
+- **Outcome Logs**: Log outcomes tied to decision sessions
+- **Full TypeScript Support**: Shared types for frontend consumption
+- **Validation**: Request validation using express-validator
+- **API Documentation**: Swagger/OpenAPI documentation
+- **Database**: SQLite with Prisma ORM
+- **Testing**: Integration tests with Jest and Supertest
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
-- **Backend**: Express.js, Node.js, TypeScript
-- **Database**: Prisma ORM, SQLite (configurable)
-- **Authentication**: NextAuth.js, JWT
-- **Testing**: Jest, Testing Library
-- **Development**: TypeScript, concurrently, tsx
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js
+- **ORM**: Prisma
+- **Database**: SQLite (easily switchable to PostgreSQL/MySQL)
+- **Validation**: express-validator
+- **Documentation**: Swagger (swagger-jsdoc, swagger-ui-express)
+- **Testing**: Jest, Supertest
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js (v18 or higher)
 - npm or yarn
 
 ### Installation
 
-1. Clone the repository and install dependencies:
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd decision-data-api
+```
 
+2. Install dependencies:
 ```bash
 npm install
 ```
 
-2. Set up environment variables:
-
+3. Set up environment variables:
 ```bash
 cp .env.example .env
 ```
 
-Update the `.env` file with your actual configuration values. For local development, the defaults in `.env` should work with SQLite.
-
-3. Initialize the database:
-
-```bash
-npm run db:push
-npm run db:generate
+Edit `.env` file if needed (default uses SQLite):
+```
+DATABASE_URL="file:./dev.db"
+PORT=3000
+NODE_ENV=development
 ```
 
-4. Start the development servers:
+4. Run database migrations and seed data:
+```bash
+npm run db:setup
+```
 
+This will:
+- Create the database schema
+- Generate Prisma client
+- Seed demo data
+
+### Running the Application
+
+#### Development mode with hot reload:
 ```bash
 npm run dev
 ```
 
-This starts both the Next.js frontend (http://localhost:3000) and Express API server (http://localhost:3001).
-
-## Configuration
-
-### OAuth Providers
-
-#### Google OAuth
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing
-3. Enable Google+ API
-4. Create OAuth 2.0 credentials
-5. Add authorized redirect URIs: `http://localhost:3000/api/auth/callback/google`
-6. Update `.env` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
-
-#### GitHub OAuth
-1. Go to GitHub Settings > Developer settings > OAuth Apps
-2. Create a new OAuth App
-3. Set Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
-4. Update `.env` with `GITHUB_ID` and `GITHUB_SECRET`
-
-#### Email Provider
-For email magic links, configure SMTP settings in `.env`. For development, you can use services like:
-- [Ethereal Email](https://ethereal.email/) (recommended for testing)
-- [Mailgun](https://www.mailgun.com/)
-- [SendGrid](https://sendgrid.com/)
-
-### Database Configuration
-
-The project uses SQLite by default for easy local development. To switch to PostgreSQL:
-
-1. Update `DATABASE_URL` in `.env`:
-```env
-DATABASE_URL="postgresql://username:password@localhost:5432/authapp?schema=public"
-```
-
-2. Update `datasource db` in `prisma/schema.prisma`:
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-```
-
-3. Run database migrations:
+#### Production mode:
 ```bash
-npm run db:push
+npm run build
+npm start
+```
+
+The API will be available at `http://localhost:3000`
+
+### API Documentation
+
+Once the server is running, access the Swagger documentation at:
+```
+http://localhost:3000/api-docs
 ```
 
 ## API Endpoints
 
-### Next.js API Routes
-- `POST /api/auth/create-guest` - Create a guest user session
-- `GET /api/users/preferences` - Get user profile
-- `PUT /api/users/preferences` - Update user preferences
+### Users
 
-### Express API Routes
-- `GET /api/users/profile` - Get current user profile (authenticated)
-- `PUT /api/users/preferences` - Update user preferences (authenticated)
-- `GET /api/users/sessions` - Get user sessions (authenticated)
-- `POST /api/users/logout` - Logout user
-- `GET /api/public` - Public endpoint (optional authentication)
+- `POST /api/users` - Create a new user
+- `GET /api/users` - Get all users
+- `GET /api/users/:id` - Get user by ID
+- `PUT /api/users/:id` - Update user
+- `DELETE /api/users/:id` - Delete user
 
-## Architecture
+### Decision Sessions
 
-### Authentication Flow
+- `POST /api/decision-sessions` - Create a new decision session
+- `GET /api/decision-sessions` - Get all decision sessions
+- `GET /api/decision-sessions/:id` - Get decision session by ID (includes messages and outcome logs)
+- `PUT /api/decision-sessions/:id` - Update decision session
+- `DELETE /api/decision-sessions/:id` - Delete decision session
+- `GET /api/decision-sessions/user/:userId` - Get sessions by user ID
+- `GET /api/decision-sessions/status/:status` - Get sessions by status (active, completed, archived)
 
-1. **NextAuth Users** (Google, GitHub, Email)
-   - Users authenticate through NextAuth.js
-   - Sessions stored in database via Prisma adapter
-   - JWT tokens managed automatically by NextAuth
+### Messages (Chat)
 
-2. **Guest Users**
-   - Users can continue without authentication
-   - Guest accounts created with random IDs
-   - JWT tokens issued for guest sessions
-   - Preferences stored temporarily
+- `POST /api/messages` - Create a new message
+- `GET /api/messages/:id` - Get message by ID
+- `GET /api/messages/session/:sessionId` - Get all messages for a session
+- `DELETE /api/messages/:id` - Delete message
 
-### Middleware
+### Outcome Logs
 
-- **Next.js Middleware**: Handles authentication for Next.js API routes
-- **Express Middleware**: Provides authentication for Express API routes
-- **Shared Logic**: Common authentication validation functions
+- `POST /api/outcome-logs` - Create a new outcome log
+- `GET /api/outcome-logs/:id` - Get outcome log by ID
+- `GET /api/outcome-logs/session/:sessionId` - Get all outcome logs for a session
+- `DELETE /api/outcome-logs/:id` - Delete outcome log
 
-### Database Schema
+## Request/Response Examples
 
-#### User Model
-- `id`: Unique identifier
-- `name`: User's display name
-- `email`: Email address (unique for authenticated users)
-- `auth_provider`: Authentication provider used
-- `preferences`: JSON object for user preferences
-- `createdAt`/`updatedAt`: Timestamps
+### Create a Decision Session
 
-#### Additional Models
-- **Account**: OAuth account information
-- **Session**: NextAuth session data
-- **VerificationToken**: Email verification tokens
+**Request:**
+```bash
+POST /api/decision-sessions
+Content-Type: application/json
+
+{
+  "title": "Choose tech stack for new project",
+  "description": "Evaluating different technology options",
+  "context": "Team size: 5 developers, Timeline: 6 months",
+  "userId": "uuid-here"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "session-uuid",
+    "title": "Choose tech stack for new project",
+    "description": "Evaluating different technology options",
+    "context": "Team size: 5 developers, Timeline: 6 months",
+    "status": "active",
+    "userId": "uuid-here",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "updatedAt": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### Post a Chat Message
+
+**Request:**
+```bash
+POST /api/messages
+Content-Type: application/json
+
+{
+  "content": "What are the pros and cons of using TypeScript?",
+  "sender": "user",
+  "decisionSessionId": "session-uuid",
+  "userId": "user-uuid"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "message-uuid",
+    "content": "What are the pros and cons of using TypeScript?",
+    "sender": "user",
+    "timestamp": "2024-01-01T00:00:00.000Z",
+    "decisionSessionId": "session-uuid",
+    "userId": "user-uuid"
+  }
+}
+```
+
+### Retrieve Session History
+
+**Request:**
+```bash
+GET /api/decision-sessions/{sessionId}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "session-uuid",
+    "title": "Choose tech stack for new project",
+    "description": "Evaluating different technology options",
+    "context": "Team size: 5 developers, Timeline: 6 months",
+    "status": "active",
+    "userId": "user-uuid",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "updatedAt": "2024-01-01T00:00:00.000Z",
+    "messages": [
+      {
+        "id": "message-uuid-1",
+        "content": "What are the pros and cons of using TypeScript?",
+        "sender": "user",
+        "timestamp": "2024-01-01T00:00:00.000Z",
+        "decisionSessionId": "session-uuid",
+        "userId": "user-uuid"
+      },
+      {
+        "id": "message-uuid-2",
+        "content": "TypeScript offers strong typing, better IDE support...",
+        "sender": "assistant",
+        "timestamp": "2024-01-01T00:00:01.000Z",
+        "decisionSessionId": "session-uuid",
+        "userId": "user-uuid"
+      }
+    ],
+    "outcomeLogs": []
+  }
+}
+```
+
+### Log an Outcome
+
+**Request:**
+```bash
+POST /api/outcome-logs
+Content-Type: application/json
+
+{
+  "outcome": "Decided to use TypeScript with React",
+  "notes": "Team has experience with both technologies",
+  "decisionSessionId": "session-uuid",
+  "userId": "user-uuid"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "outcome-uuid",
+    "outcome": "Decided to use TypeScript with React",
+    "notes": "Team has experience with both technologies",
+    "timestamp": "2024-01-01T00:00:00.000Z",
+    "decisionSessionId": "session-uuid",
+    "userId": "user-uuid"
+  }
+}
+```
+
+## Database Schema
+
+### User
+- `id` (UUID, Primary Key)
+- `email` (String, Unique)
+- `name` (String)
+- `createdAt` (DateTime)
+- `updatedAt` (DateTime)
+
+### DecisionSession
+- `id` (UUID, Primary Key)
+- `title` (String)
+- `description` (String, Optional)
+- `context` (String, Optional)
+- `status` (String: active, completed, archived)
+- `userId` (UUID, Foreign Key)
+- `createdAt` (DateTime)
+- `updatedAt` (DateTime)
+
+### Message
+- `id` (UUID, Primary Key)
+- `content` (String)
+- `sender` (String: user, assistant, system)
+- `timestamp` (DateTime)
+- `decisionSessionId` (UUID, Foreign Key)
+- `userId` (UUID, Foreign Key)
+
+### OutcomeLog
+- `id` (UUID, Primary Key)
+- `outcome` (String)
+- `notes` (String, Optional)
+- `timestamp` (DateTime)
+- `decisionSessionId` (UUID, Foreign Key)
+- `userId` (UUID, Foreign Key)
+
+## Available Scripts
+
+- `npm run dev` - Start development server with hot reload
+- `npm run build` - Build for production
+- `npm start` - Start production server
+- `npm test` - Run tests with coverage
+- `npm run test:watch` - Run tests in watch mode
+- `npm run prisma:generate` - Generate Prisma client
+- `npm run prisma:migrate` - Run database migrations
+- `npm run prisma:studio` - Open Prisma Studio (database GUI)
+- `npm run prisma:seed` - Seed the database with demo data
+- `npm run db:setup` - Run migrations and seed data
 
 ## Testing
 
-Run the test suite:
+Run the integration tests:
 
 ```bash
-# Run all tests
 npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run tests with coverage
-npm run test:coverage
 ```
 
-### Test Structure
-- `__tests__/auth/`: Authentication logic tests
-- `__tests__/components/`: React component tests
-- `__tests__/api/`: API endpoint tests
+The tests cover:
+- Creating, reading, updating, and deleting users
+- Creating and managing decision sessions
+- Posting and retrieving chat messages
+- Logging and retrieving outcomes
+- Input validation
+- Error handling
 
-## Deployment
+## TypeScript Types
 
-### Environment Variables
+All TypeScript types are exported from `src/types/index.ts` and can be used in frontend applications:
 
-Ensure all required environment variables are set in production:
+```typescript
+import type {
+  UserDTO,
+  DecisionSessionDTO,
+  MessageDTO,
+  OutcomeLogDTO,
+  CreateDecisionSessionDTO,
+  CreateMessageDTO,
+  CreateOutcomeLogDTO,
+} from './types';
+```
 
-- `DATABASE_URL`: Production database connection string
-- `NEXTAUTH_SECRET`: Secure random string for JWT encryption
-- `NEXTAUTH_URL`: Your production domain
-- OAuth provider credentials
-- SMTP configuration for email
+## Prisma Commands
 
-### Database Migration
+### Create a new migration:
+```bash
+npx prisma migrate dev --name migration_name
+```
 
-For production deployments:
-
-1. Set up your production database
-2. Update `DATABASE_URL` environment variable
-3. Run migrations:
+### Apply migrations in production:
 ```bash
 npx prisma migrate deploy
 ```
 
-### Build Process
-
+### Reset database:
 ```bash
-# Build the Next.js application
-npm run build
-
-# Start production server
-npm start
+npx prisma migrate reset
 ```
 
-## Security Considerations
+### Open Prisma Studio (Database GUI):
+```bash
+npm run prisma:studio
+```
 
-- ✅ Secure JWT token handling
-- ✅ Session validation and expiration
-- ✅ SQL injection prevention via Prisma
-- ✅ CORS configuration
-- ✅ Environment variable protection
-- ✅ Input validation and sanitization
+## Project Structure
 
-⚠️ **Important**: 
-- Use strong, unique `NEXTAUTH_SECRET` in production
-- Implement proper OAuth redirect URI validation
-- Use HTTPS in production
-- Regularly rotate API keys and secrets
+```
+.
+├── prisma/
+│   ├── migrations/         # Database migrations
+│   ├── schema.prisma       # Database schema
+│   └── seed.ts            # Seed data script
+├── src/
+│   ├── __tests__/         # Integration tests
+│   ├── config/            # Configuration files
+│   │   ├── database.ts    # Prisma client
+│   │   └── swagger.ts     # Swagger configuration
+│   ├── controllers/       # Request handlers
+│   ├── middleware/        # Express middleware
+│   │   ├── error-handler.ts
+│   │   └── validation.ts
+│   ├── routes/            # API routes
+│   ├── services/          # Business logic
+│   ├── types/             # TypeScript types/DTOs
+│   ├── app.ts            # Express app setup
+│   └── server.ts         # Server entry point
+├── .env                   # Environment variables
+├── .gitignore
+├── jest.config.js         # Jest configuration
+├── package.json
+├── README.md
+└── tsconfig.json          # TypeScript configuration
+```
 
-## Contributing
+## Error Handling
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/new-feature`
-3. Make changes and add tests
-4. Run the test suite: `npm test`
-5. Commit changes: `git commit -am 'Add new feature'`
-6. Push to branch: `git push origin feature/new-feature`
-7. Submit a pull request
+The API uses consistent error responses:
+
+```json
+{
+  "success": false,
+  "error": "Error message here"
+}
+```
+
+Common HTTP status codes:
+- `200` - Success
+- `201` - Created
+- `400` - Bad Request (validation error)
+- `404` - Not Found
+- `409` - Conflict (duplicate entry)
+- `500` - Internal Server Error
+
+## Validation
+
+All inputs are validated using express-validator. Validation errors return a 400 status code with details:
+
+```json
+{
+  "success": false,
+  "errors": [
+    {
+      "msg": "Valid email is required",
+      "param": "email",
+      "location": "body"
+    }
+  ]
+}
+```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-For issues and questions:
-1. Check existing GitHub issues
-2. Create a new issue with detailed information
-3. Include error logs and reproduction steps
-
-## Roadmap
-
-- [ ] Add refresh token rotation
-- [ ] Implement user roles and permissions
-- [ ] Add social login integration testing
-- [ ] Implement rate limiting
-- [ ] Add audit logging
-- [ ] Support for multi-factor authentication (MFA)
-- [ ] GraphQL API option
-- [ ] Docker containerization
+MIT
