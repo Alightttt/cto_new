@@ -9,7 +9,9 @@
     "dev:frontend": "cd frontend && npm run dev",
     "build:api": "cd api && npm run build",
     "build:frontend": "cd frontend && npm run build",
-    "typecheck": "cd api && npm run typecheck && cd ../frontend && npm run typecheck"
+    "typecheck": "cd api && npm run typecheck && cd ../frontend && npm run typecheck",
+    "deploy:check": "./scripts/deploy-check.sh",
+    "start:api": "cd api && npm start"
   },
   "keywords": ["outcome", "dashboard", "reminders", "analytics"],
   "author": "",

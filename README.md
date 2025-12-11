@@ -1,6 +1,6 @@
-# Outcome Dashboard & Reminders
+# FutureYou.chat
 
-A full-stack application for tracking session outcomes with next-day reflection reminders, analytics dashboard, and notification management.
+A full-stack application that helps users make better decisions by chatting with their "Future Self" powered by AI. Track decision outcomes, get reflection reminders, and analyze your decision-making patterns over time.
 
 ## Features
 
@@ -174,6 +174,16 @@ Subject: 🔔 Time to reflect on your session
 ✅ Notification opt-in flow (email/in-app)  
 ✅ Responsive design  
 ✅ Reusable hooks for API calls  
+
+## Deployment
+
+For production deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Quick deployment summary:
+- **Frontend**: Deploy `frontend/` directory to Vercel
+- **Backend**: Deploy `api/` directory to Railway with persistent storage
+- Set environment variables as documented in DEPLOYMENT.md
+- Connect frontend to backend via `VITE_API_URL` environment variable
 
 ## License
 

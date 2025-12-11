@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ["nodejs_18"]
+
+[phases.install]
+cmds = ["cd api && npm ci --production=false"]
+
+[phases.build]
+cmds = ["cd api && npm run build"]
+
+[start]
+cmd = "cd api && npm start"

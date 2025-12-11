@@ -1,6 +1,6 @@
 import { User, OutcomeLog, Analytics, CreateOutcomeLogInput, NotificationPreferences, Session } from '../types';
 
-const API_BASE_URL = '/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
