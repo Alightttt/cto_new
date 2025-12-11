@@ -1,292 +1,273 @@
-# Fullstack Monorepo
+# Authentication System
 
-A modern full-stack monorepo scaffold with **Next.js 14**, **Express/TypeScript**, **PostgreSQL**, **Prisma**, and **TurboRepo**.
+A comprehensive authentication system built with Next.js, NextAuth.js, Prisma, and Express.js supporting multiple authentication providers including Google, GitHub, Email, and anonymous guest sessions.
 
-## 🚀 Features
+## Features
 
-- **Next.js 14** with App Router
-- **Express/TypeScript** API server
-- **PostgreSQL** with Prisma ORM
-- **TurboRepo** for efficient monorepo management
-- **Shared packages** for types and utilities
-- **Docker Compose** for database setup
-- **ESLint** and **Prettier** configuration
-- **Jest** for testing
-- **Environment configuration** with examples
+- 🔐 **Multiple Authentication Providers**
+  - Google OAuth
+  - GitHub OAuth
+  - Email magic link login
+  - Anonymous guest sessions
 
-## 📋 Prerequisites
+- 🗄️ **Database Integration**
+  - Prisma ORM with SQLite (easily switchable to PostgreSQL)
+  - User preferences stored as JSON
+  - Session management
 
-- **Node.js** 18+ 
-- **pnpm** 8+ (recommended) or npm/yarn
-- **Docker** and **Docker Compose**
+- 🌐 **Full-Stack Architecture**
+  - Next.js frontend with App Router
+  - Express.js API server
+  - Shared authentication middleware
 
-## 🛠️ Installation
+- 🧪 **Testing Coverage**
+  - Unit tests for authentication functions
+  - Component testing with Jest and Testing Library
 
-1. **Clone and setup:**
-   ```bash
-   # Install dependencies
-   pnpm install
-   
-   # or with npm
-   npm install
-   
-   # or with yarn  
-   yarn install
-   ```
+- 🎨 **Modern UI**
+  - Responsive design with Tailwind CSS
+  - Loading states and error handling
+  - User-friendly authentication flows
 
-2. **Environment setup:**
-   ```bash
-   # Copy environment file
-   cp .env.example .env
-   
-   # Edit .env with your configuration
-   nano .env
-   ```
+## Tech Stack
 
-3. **Database setup:**
-   ```bash
-   # Start PostgreSQL and Redis with Docker
-   pnpm docker:up
-   
-   # Generate Prisma client
-   pnpm db:generate
-   
-   # Run database migrations
-   pnpm db:migrate
-   
-   # Seed the database with sample data
-   pnpm db:seed
-   ```
+- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
+- **Backend**: Express.js, Node.js, TypeScript
+- **Database**: Prisma ORM, SQLite (configurable)
+- **Authentication**: NextAuth.js, JWT
+- **Testing**: Jest, Testing Library
+- **Development**: TypeScript, concurrently, tsx
 
-## 🏃‍♂️ Running the Application
+## Getting Started
 
-### Development Mode
+### Prerequisites
+
+- Node.js 18+ 
+- npm or yarn
+
+### Installation
+
+1. Clone the repository and install dependencies:
 
 ```bash
-# Start both frontend and backend concurrently
-pnpm dev
+npm install
 ```
 
-This will start:
-- **Frontend**: http://localhost:3000 (Next.js app)
-- **Backend**: http://localhost:3001 (Express API)
-- **API Health**: http://localhost:3001/health
-
-### Individual Services
+2. Set up environment variables:
 
 ```bash
-# Start only the web application
-pnpm --filter @fullstack-monorepo/web dev
-
-# Start only the API
-pnpm --filter @fullstack-monorepo/api dev
-
-# Start only the shared package in watch mode
-pnpm --filter @fullstack-monorepo/shared dev
+cp .env.example .env
 ```
 
-### Production Build
+Update the `.env` file with your actual configuration values. For local development, the defaults in `.env` should work with SQLite.
+
+3. Initialize the database:
 
 ```bash
-# Build all applications
-pnpm build
-
-# Start production servers
-pnpm --filter @fullstack-monorepo/api start
-pnpm --filter @fullstack-monorepo/web start
+npm run db:push
+npm run db:generate
 ```
 
-## 🗄️ Database Management
+4. Start the development servers:
 
 ```bash
-# Generate Prisma client
-pnpm db:generate
-
-# Create and apply migrations
-pnpm db:migrate
-
-# Reset and reseed database
-pnpm db:migrate reset
-pnpm db:seed
-
-# Open Prisma Studio (database GUI)
-pnpm db:studio
-
-# View database logs
-pnpm docker:logs postgres
+npm run dev
 ```
 
-## 🔧 Development Tools
+This starts both the Next.js frontend (http://localhost:3000) and Express API server (http://localhost:3001).
 
-### Code Quality
+## Configuration
+
+### OAuth Providers
+
+#### Google OAuth
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select existing
+3. Enable Google+ API
+4. Create OAuth 2.0 credentials
+5. Add authorized redirect URIs: `http://localhost:3000/api/auth/callback/google`
+6. Update `.env` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+
+#### GitHub OAuth
+1. Go to GitHub Settings > Developer settings > OAuth Apps
+2. Create a new OAuth App
+3. Set Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
+4. Update `.env` with `GITHUB_ID` and `GITHUB_SECRET`
+
+#### Email Provider
+For email magic links, configure SMTP settings in `.env`. For development, you can use services like:
+- [Ethereal Email](https://ethereal.email/) (recommended for testing)
+- [Mailgun](https://www.mailgun.com/)
+- [SendGrid](https://sendgrid.com/)
+
+### Database Configuration
+
+The project uses SQLite by default for easy local development. To switch to PostgreSQL:
+
+1. Update `DATABASE_URL` in `.env`:
+```env
+DATABASE_URL="postgresql://username:password@localhost:5432/authapp?schema=public"
+```
+
+2. Update `datasource db` in `prisma/schema.prisma`:
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+3. Run database migrations:
+```bash
+npm run db:push
+```
+
+## API Endpoints
+
+### Next.js API Routes
+- `POST /api/auth/create-guest` - Create a guest user session
+- `GET /api/users/preferences` - Get user profile
+- `PUT /api/users/preferences` - Update user preferences
+
+### Express API Routes
+- `GET /api/users/profile` - Get current user profile (authenticated)
+- `PUT /api/users/preferences` - Update user preferences (authenticated)
+- `GET /api/users/sessions` - Get user sessions (authenticated)
+- `POST /api/users/logout` - Logout user
+- `GET /api/public` - Public endpoint (optional authentication)
+
+## Architecture
+
+### Authentication Flow
+
+1. **NextAuth Users** (Google, GitHub, Email)
+   - Users authenticate through NextAuth.js
+   - Sessions stored in database via Prisma adapter
+   - JWT tokens managed automatically by NextAuth
+
+2. **Guest Users**
+   - Users can continue without authentication
+   - Guest accounts created with random IDs
+   - JWT tokens issued for guest sessions
+   - Preferences stored temporarily
+
+### Middleware
+
+- **Next.js Middleware**: Handles authentication for Next.js API routes
+- **Express Middleware**: Provides authentication for Express API routes
+- **Shared Logic**: Common authentication validation functions
+
+### Database Schema
+
+#### User Model
+- `id`: Unique identifier
+- `name`: User's display name
+- `email`: Email address (unique for authenticated users)
+- `auth_provider`: Authentication provider used
+- `preferences`: JSON object for user preferences
+- `createdAt`/`updatedAt`: Timestamps
+
+#### Additional Models
+- **Account**: OAuth account information
+- **Session**: NextAuth session data
+- **VerificationToken**: Email verification tokens
+
+## Testing
+
+Run the test suite:
 
 ```bash
-# Run ESLint
-pnpm lint
+# Run all tests
+npm test
 
-# Run type checking
-pnpm type-check
+# Run tests in watch mode
+npm run test:watch
 
-# Run tests
-pnpm test
+# Run tests with coverage
+npm run test:coverage
 ```
 
-### Docker Management
+### Test Structure
+- `__tests__/auth/`: Authentication logic tests
+- `__tests__/components/`: React component tests
+- `__tests__/api/`: API endpoint tests
+
+## Deployment
+
+### Environment Variables
+
+Ensure all required environment variables are set in production:
+
+- `DATABASE_URL`: Production database connection string
+- `NEXTAUTH_SECRET`: Secure random string for JWT encryption
+- `NEXTAUTH_URL`: Your production domain
+- OAuth provider credentials
+- SMTP configuration for email
+
+### Database Migration
+
+For production deployments:
+
+1. Set up your production database
+2. Update `DATABASE_URL` environment variable
+3. Run migrations:
+```bash
+npx prisma migrate deploy
+```
+
+### Build Process
 
 ```bash
-# Start services
-pnpm docker:up
+# Build the Next.js application
+npm run build
 
-# Stop services
-pnpm docker:down
-
-# View logs
-pnpm docker:logs
-
-# View specific service logs
-docker-compose logs -f postgres
+# Start production server
+npm start
 ```
 
-## 📁 Project Structure
+## Security Considerations
 
-```
-/
-├── apps/
-│   ├── web/              # Next.js 14 frontend
-│   │   ├── app/          # App Router pages
-│   │   ├── components/   # React components
-│   │   ├── lib/          # Utilities
-│   │   ├── prisma/       # Database schema
-│   │   └── package.json
-│   └── api/              # Express backend
-│       ├── src/
-│       │   ├── routes/   # API routes
-│       │   ├── middleware/ # Express middleware
-│       │   └── index.ts  # Server entry point
-│       └── package.json
-├── packages/
-│   └── shared/           # Shared types and utilities
-│       ├── src/
-│       │   ├── types.ts  # Shared TypeScript types
-│       │   └── utils.ts  # Shared utilities
-│       ├── prisma/       # Database schema & seeds
-│       └── package.json
-├── .env.example          # Environment variables template
-├── docker-compose.yml    # Database services
-├── turbo.json           # Turbo configuration
-└── pnpm-workspace.yaml  # PNPM workspace config
-```
+- ✅ Secure JWT token handling
+- ✅ Session validation and expiration
+- ✅ SQL injection prevention via Prisma
+- ✅ CORS configuration
+- ✅ Environment variable protection
+- ✅ Input validation and sanitization
 
-## 🌐 API Endpoints
+⚠️ **Important**: 
+- Use strong, unique `NEXTAUTH_SECRET` in production
+- Implement proper OAuth redirect URI validation
+- Use HTTPS in production
+- Regularly rotate API keys and secrets
 
-### Health Check
-- **GET** `/health` - API health status
+## Contributing
 
-### Users
-- **GET** `/users` - Get all users
-- **GET** `/users/:id` - Get user by ID
-- **POST** `/users` - Create new user
-- **PUT** `/users/:id` - Update user
-- **DELETE** `/users/:id` - Delete user
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/new-feature`
+3. Make changes and add tests
+4. Run the test suite: `npm test`
+5. Commit changes: `git commit -am 'Add new feature'`
+6. Push to branch: `git push origin feature/new-feature`
+7. Submit a pull request
 
-### Example Requests
+## License
 
-```bash
-# Health check
-curl http://localhost:3001/health
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-# Get all users
-curl http://localhost:3001/users
+## Support
 
-# Create user
-curl -X POST http://localhost:3001/users \
-  -H "Content-Type: application/json" \
-  -d '{"name":"John Doe","email":"john@example.com"}'
-```
+For issues and questions:
+1. Check existing GitHub issues
+2. Create a new issue with detailed information
+3. Include error logs and reproduction steps
 
-## 🏗️ Adding New Features
+## Roadmap
 
-### 1. Create new shared types in `packages/shared/src/types.ts`
-
-### 2. Add new API routes in `apps/api/src/routes/`
-
-### 3. Add new pages in `apps/web/app/`
-
-### 4. Update database schema in `packages/shared/prisma/schema.prisma`
-
-### 5. Create migrations:
-```bash
-pnpm db:migrate
-```
-
-## 🔒 Environment Variables
-
-### Required
-- `DATABASE_URL` - PostgreSQL connection string
-- `PORT` - API server port (default: 3001)
-- `WEB_URL` - Frontend URL for CORS
-
-### Optional
-- `NODE_ENV` - Environment mode
-- `JWT_SECRET` - JWT signing secret
-- `REDIS_URL` - Redis connection for caching
-- `OPENAI_API_KEY` - OpenAI API key for LLM features
-- `OAUTH_*` - OAuth configuration
-
-## 🚨 Troubleshooting
-
-### Port already in use
-```bash
-# Kill process on port 3000 or 3001
-lsof -ti:3000 | xargs kill -9
-lsof -ti:3001 | xargs kill -9
-```
-
-### Database connection issues
-```bash
-# Restart PostgreSQL container
-pnpm docker:down
-pnpm docker:up
-
-# Check PostgreSQL logs
-docker-compose logs postgres
-```
-
-### Clean installation
-```bash
-# Clean all dependencies and rebuild
-pnpm clean
-rm -rf node_modules
-rm -rf apps/*/node_modules
-rm -rf packages/*/node_modules
-pnpm install
-```
-
-## 📚 Technologies Used
-
-- **Framework**: Next.js 14, Express.js
-- **Language**: TypeScript
-- **Database**: PostgreSQL
-- **ORM**: Prisma
-- **Package Manager**: PNPM
-- **Build Tool**: Turbo
-- **Linting**: ESLint
-- **Formatting**: Prettier
-- **Testing**: Jest
-- **Containerization**: Docker & Docker Compose
-
-## 🤝 Contributing
-
-1. Create feature branches from `main`
-2. Follow the existing code style and patterns
-3. Run `pnpm lint` and `pnpm type-check` before committing
-4. Write tests for new features
-5. Update documentation as needed
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
----
-
-**Happy coding!** 🚀
+- [ ] Add refresh token rotation
+- [ ] Implement user roles and permissions
+- [ ] Add social login integration testing
+- [ ] Implement rate limiting
+- [ ] Add audit logging
+- [ ] Support for multi-factor authentication (MFA)
+- [ ] GraphQL API option
+- [ ] Docker containerization
