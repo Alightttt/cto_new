@@ -1,292 +1,180 @@
-# Fullstack Monorepo
+# Outcome Dashboard & Reminders
 
-A modern full-stack monorepo scaffold with **Next.js 14**, **Express/TypeScript**, **PostgreSQL**, **Prisma**, and **TurboRepo**.
+A full-stack application for tracking session outcomes with next-day reflection reminders, analytics dashboard, and notification management.
 
-## 🚀 Features
+## Features
 
-- **Next.js 14** with App Router
-- **Express/TypeScript** API server
-- **PostgreSQL** with Prisma ORM
-- **TurboRepo** for efficient monorepo management
-- **Shared packages** for types and utilities
-- **Docker Compose** for database setup
-- **ESLint** and **Prettier** configuration
-- **Jest** for testing
-- **Environment configuration** with examples
+- **Outcome Logging UI**: Capture session outcomes with followed_plan, regret_level (0-10), and notes
+- **Next-Day Reflection Reminders**: Automated cron job queries sessions needing follow-up and sends transactional emails
+- **Notification Management**: Users can opt-in to email or in-app notifications
+- **Analytics Dashboard**: 
+  - Current streak length
+  - Category distribution (pie chart)
+  - Regret heatmap by time of day
+  - Overall statistics (total logs, avg regret, follow rate)
+- **Responsive Design**: Mobile-friendly UI built with Tailwind CSS
+- **Reusable Hooks**: Custom React hooks for fetching analytics and managing state
 
-## 📋 Prerequisites
+## Tech Stack
 
-- **Node.js** 18+ 
-- **pnpm** 8+ (recommended) or npm/yarn
-- **Docker** and **Docker Compose**
+### Backend
+- Node.js with Express
+- TypeScript
+- SQLite (better-sqlite3)
+- node-cron for scheduled jobs
+- Zod for validation
+- Mock email transport for development
 
-## 🛠️ Installation
+### Frontend
+- React 18
+- TypeScript
+- Vite
+- Tailwind CSS
+- Recharts for data visualization
+- React Router
 
-1. **Clone and setup:**
-   ```bash
-   # Install dependencies
-   pnpm install
-   
-   # or with npm
-   npm install
-   
-   # or with yarn  
-   yarn install
-   ```
+## Project Structure
 
-2. **Environment setup:**
-   ```bash
-   # Copy environment file
-   cp .env.example .env
-   
-   # Edit .env with your configuration
-   nano .env
-   ```
+```
+.
+├── api/                    # Backend API service
+│   ├── src/
+│   │   ├── config/        # Database configuration
+│   │   ├── controllers/   # Request handlers
+│   │   ├── models/        # Data models
+│   │   ├── services/      # Business logic (email service)
+│   │   ├── jobs/          # Cron jobs (reminder scheduler)
+│   │   └── index.ts       # API entry point
+│   └── package.json
+│
+└── frontend/              # Frontend application
+    ├── src/
+    │   ├── components/
+    │   │   ├── dashboard/ # Dashboard widgets
+    │   │   ├── outcome/   # Outcome logging form
+    │   │   └── notifications/ # Notification settings
+    │   ├── hooks/         # Reusable React hooks
+    │   ├── services/      # API client
+    │   ├── types/         # TypeScript types
+    │   └── styles/        # Global styles
+    └── package.json
+```
 
-3. **Database setup:**
-   ```bash
-   # Start PostgreSQL and Redis with Docker
-   pnpm docker:up
-   
-   # Generate Prisma client
-   pnpm db:generate
-   
-   # Run database migrations
-   pnpm db:migrate
-   
-   # Seed the database with sample data
-   pnpm db:seed
-   ```
+## Getting Started
 
-## 🏃‍♂️ Running the Application
+### Prerequisites
 
-### Development Mode
+- Node.js 18+ and npm
 
+### Installation
+
+1. Install API dependencies:
 ```bash
-# Start both frontend and backend concurrently
-pnpm dev
+cd api
+npm install
 ```
 
-This will start:
-- **Frontend**: http://localhost:3000 (Next.js app)
-- **Backend**: http://localhost:3001 (Express API)
-- **API Health**: http://localhost:3001/health
-
-### Individual Services
-
+2. Install frontend dependencies:
 ```bash
-# Start only the web application
-pnpm --filter @fullstack-monorepo/web dev
-
-# Start only the API
-pnpm --filter @fullstack-monorepo/api dev
-
-# Start only the shared package in watch mode
-pnpm --filter @fullstack-monorepo/shared dev
+cd ../frontend
+npm install
 ```
 
-### Production Build
+### Configuration
 
+Create `.env` file in the `api` directory:
 ```bash
-# Build all applications
-pnpm build
-
-# Start production servers
-pnpm --filter @fullstack-monorepo/api start
-pnpm --filter @fullstack-monorepo/web start
+cp api/.env.example api/.env
 ```
 
-## 🗄️ Database Management
+Default configuration:
+- API Port: 3001
+- Frontend Port: 3000
+- Database: SQLite (auto-created)
+- Email Transport: Mock (logs to console)
+- Cron Schedule: 9 AM daily (`0 9 * * *`)
 
+### Development
+
+1. Start the API server:
 ```bash
-# Generate Prisma client
-pnpm db:generate
-
-# Create and apply migrations
-pnpm db:migrate
-
-# Reset and reseed database
-pnpm db:migrate reset
-pnpm db:seed
-
-# Open Prisma Studio (database GUI)
-pnpm db:studio
-
-# View database logs
-pnpm docker:logs postgres
+cd api
+npm run dev
 ```
 
-## 🔧 Development Tools
-
-### Code Quality
-
+2. In a new terminal, start the frontend:
 ```bash
-# Run ESLint
-pnpm lint
-
-# Run type checking
-pnpm type-check
-
-# Run tests
-pnpm test
+cd frontend
+npm run dev
 ```
 
-### Docker Management
+3. Access the application at `http://localhost:3000`
 
-```bash
-# Start services
-pnpm docker:up
+### Initial Setup
 
-# Stop services
-pnpm docker:down
+The application automatically creates:
+- Database schema on first run
+- Sample user with ID 1
+- Tables: users, sessions, outcome_logs, reminder_logs
 
-# View logs
-pnpm docker:logs
+To create test data, you can use the API endpoints directly or the frontend interface.
 
-# View specific service logs
-docker-compose logs -f postgres
-```
-
-## 📁 Project Structure
-
-```
-/
-├── apps/
-│   ├── web/              # Next.js 14 frontend
-│   │   ├── app/          # App Router pages
-│   │   ├── components/   # React components
-│   │   ├── lib/          # Utilities
-│   │   ├── prisma/       # Database schema
-│   │   └── package.json
-│   └── api/              # Express backend
-│       ├── src/
-│       │   ├── routes/   # API routes
-│       │   ├── middleware/ # Express middleware
-│       │   └── index.ts  # Server entry point
-│       └── package.json
-├── packages/
-│   └── shared/           # Shared types and utilities
-│       ├── src/
-│       │   ├── types.ts  # Shared TypeScript types
-│       │   └── utils.ts  # Shared utilities
-│       ├── prisma/       # Database schema & seeds
-│       └── package.json
-├── .env.example          # Environment variables template
-├── docker-compose.yml    # Database services
-├── turbo.json           # Turbo configuration
-└── pnpm-workspace.yaml  # PNPM workspace config
-```
-
-## 🌐 API Endpoints
-
-### Health Check
-- **GET** `/health` - API health status
+## API Endpoints
 
 ### Users
-- **GET** `/users` - Get all users
-- **GET** `/users/:id` - Get user by ID
-- **POST** `/users` - Create new user
-- **PUT** `/users/:id` - Update user
-- **DELETE** `/users/:id` - Delete user
+- `POST /api/users` - Create user
+- `GET /api/users` - Get all users
+- `GET /api/users/:id` - Get user by ID
+- `PATCH /api/users/:id/notifications` - Update notification preferences
 
-### Example Requests
+### Sessions
+- `POST /api/sessions` - Create session
+- `GET /api/sessions/:id` - Get session by ID
+- `GET /api/users/:userId/sessions` - Get user sessions
 
-```bash
-# Health check
-curl http://localhost:3001/health
+### Outcome Logs
+- `POST /api/outcome-logs` - Create outcome log
+- `GET /api/outcome-logs/:id` - Get outcome log by ID
+- `GET /api/users/:userId/outcome-logs` - Get user outcome logs
 
-# Get all users
-curl http://localhost:3001/users
+### Analytics
+- `GET /api/users/:userId/analytics` - Get user analytics
 
-# Create user
-curl -X POST http://localhost:3001/users \
-  -H "Content-Type: application/json" \
-  -d '{"name":"John Doe","email":"john@example.com"}'
+## Reminder System
+
+The reminder job:
+- Runs on a configurable cron schedule (default: 9 AM daily)
+- Queries sessions from previous day without outcome logs
+- Sends reminder emails to users with email notifications enabled
+- Logs all reminder attempts
+- In development mode, runs immediately on startup
+
+## Mock Email Transport
+
+In development, emails are logged to the console with clear formatting:
+```
+============================================================
+📧 MOCK EMAIL SENT
+============================================================
+To: user@example.com
+Subject: 🔔 Time to reflect on your session
+------------------------------------------------------------
+[Email body content]
+============================================================
 ```
 
-## 🏗️ Adding New Features
+## Acceptance Criteria
 
-### 1. Create new shared types in `packages/shared/src/types.ts`
+✅ Reminders fire in dev via mock email transport  
+✅ Users can log outcomes (followed_plan, regret_level, notes)  
+✅ Dashboard widgets render accurate analytics from API  
+✅ Streak length calculated from consecutive daily logs  
+✅ Category distribution shown in pie chart  
+✅ Regret heatmap by time of day  
+✅ Notification opt-in flow (email/in-app)  
+✅ Responsive design  
+✅ Reusable hooks for API calls  
 
-### 2. Add new API routes in `apps/api/src/routes/`
+## License
 
-### 3. Add new pages in `apps/web/app/`
-
-### 4. Update database schema in `packages/shared/prisma/schema.prisma`
-
-### 5. Create migrations:
-```bash
-pnpm db:migrate
-```
-
-## 🔒 Environment Variables
-
-### Required
-- `DATABASE_URL` - PostgreSQL connection string
-- `PORT` - API server port (default: 3001)
-- `WEB_URL` - Frontend URL for CORS
-
-### Optional
-- `NODE_ENV` - Environment mode
-- `JWT_SECRET` - JWT signing secret
-- `REDIS_URL` - Redis connection for caching
-- `OPENAI_API_KEY` - OpenAI API key for LLM features
-- `OAUTH_*` - OAuth configuration
-
-## 🚨 Troubleshooting
-
-### Port already in use
-```bash
-# Kill process on port 3000 or 3001
-lsof -ti:3000 | xargs kill -9
-lsof -ti:3001 | xargs kill -9
-```
-
-### Database connection issues
-```bash
-# Restart PostgreSQL container
-pnpm docker:down
-pnpm docker:up
-
-# Check PostgreSQL logs
-docker-compose logs postgres
-```
-
-### Clean installation
-```bash
-# Clean all dependencies and rebuild
-pnpm clean
-rm -rf node_modules
-rm -rf apps/*/node_modules
-rm -rf packages/*/node_modules
-pnpm install
-```
-
-## 📚 Technologies Used
-
-- **Framework**: Next.js 14, Express.js
-- **Language**: TypeScript
-- **Database**: PostgreSQL
-- **ORM**: Prisma
-- **Package Manager**: PNPM
-- **Build Tool**: Turbo
-- **Linting**: ESLint
-- **Formatting**: Prettier
-- **Testing**: Jest
-- **Containerization**: Docker & Docker Compose
-
-## 🤝 Contributing
-
-1. Create feature branches from `main`
-2. Follow the existing code style and patterns
-3. Run `pnpm lint` and `pnpm type-check` before committing
-4. Write tests for new features
-5. Update documentation as needed
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
----
-
-**Happy coding!** 🚀
+MIT
