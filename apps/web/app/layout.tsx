@@ -1,3 +1,13 @@
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  title: 'Future You - AI Decision Support',
+  description: 'Connect with your future self to make better decisions today',
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -5,14 +15,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, padding: 0, fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ padding: '20px' }}>
-          <header style={{ marginBottom: '40px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
-            <h1>Fullstack Monorepo</h1>
-            <p>Next.js 14 + Express + PostgreSQL + TurboRepo</p>
-          </header>
-          {children}
-        </div>
+      <body className={inter.className} style={{ margin: 0, padding: 0 }}>
+        {children}
       </body>
     </html>
   );

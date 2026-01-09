@@ -16,7 +16,8 @@
     "cors": "^2.8.5",
     "helmet": "^7.0.0",
     "dotenv": "^16.3.1",
-    "@fullstack-monorepo/shared": "workspace:*"
+    "@fullstack-monorepo/shared": "workspace:*",
+    "openai": "^4.14.2"
   },
   "devDependencies": {
     "@types/express": "^4.17.17",
